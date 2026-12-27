@@ -33,3 +33,6 @@ coverage/
 
 # Contentful import error logs
 contentful-import-error-log-*.json
+
+# CONNECTED 2026 partner screen videos and sources (7.7GB, never deploy or commit)
+partner-screens/

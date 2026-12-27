@@ -16,7 +16,6 @@ interface Props {
   featured?: boolean;
   benefit1?: string;
   benefit2?: string;
-  memberOffer?: string;
   targetAudience?: string;
   integrations?: string;
 }
@@ -35,7 +34,6 @@ const {
   featured,
   benefit1,
   benefit2,
-  memberOffer,
   targetAudience,
   integrations,
 } = Astro.props;
@@ -60,10 +58,6 @@ const displayDesc = shortDescription || description;
 // Determine if we have a real logo URL (external or lovable-uploads)
 const hasLogo = logoUrl && (logoUrl.startsWith('http') || logoUrl.startsWith('/lovable-uploads'));
 
-// Clean member offer — skip generic "Join RecConnect to find out more"
-const showOffer = memberOffer
-  && !memberOffer.toLowerCase().includes('join recconnect')
-  && !memberOffer.toLowerCase().includes('join the club');
 
 const hasContact = contactEmail || contactPhone || website;
 ---
@@ -154,15 +148,6 @@ const hasContact = contactEmail || contactPhone || website;
             <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">{benefit2}</p>
           </div>
         )}
-      </div>
-    )}
-
-    {/* Member offer badge */}
-    {showOffer && (
-      <div class="mb-3 rounded-lg bg-amber-50 border border-amber-200/60 px-3 py-2">
-        <p class="text-xs text-amber-800 leading-relaxed">
-          <span class="font-semibold">🎁 Member offer:</span> {memberOffer}
-        </p>
       </div>
     )}
 

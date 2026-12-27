@@ -24,7 +24,6 @@ interface SupplierData {
   featured?: boolean;
   benefit1?: string;
   benefit2?: string;
-  memberOffer?: string;
   targetAudience?: string;
   integrations?: string;
 }
@@ -73,7 +72,6 @@ const suppliers: SupplierData[] = rawEntries.map((entry: any) => {
     featured: f.featured || false,
     benefit1: richTextToPlain(f.benefit1),
     benefit2: richTextToPlain(f.benefit2),
-    memberOffer: richTextToPlain(f.memberOffer),
     targetAudience: f.targetAudience || '',
     integrations: richTextToPlain(f.integrations),
   };

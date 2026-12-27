@@ -45,6 +45,7 @@ export interface SupplierFields {
   contactName?: string;
   contactEmail?: string;
   contactPhone?: string;
+  videoUrl?: string;
 }
 
 export interface SupplierSkeleton extends EntrySkeletonType {
@@ -100,6 +101,22 @@ export interface EventSkeleton extends EntrySkeletonType {
 export type Event = Entry<EventSkeleton>;
 
 // Author
+export interface ThirdPartyEventFields {
+  title: string;
+  organiser?: string;
+  format?: 'In person' | 'Online';
+  city?: string;
+  shortDescription?: string;
+  image?: Asset;
+  date: string;
+  link: string;
+}
+
+export interface ThirdPartyEventSkeleton extends EntrySkeletonType {
+  contentTypeId: 'thirdPartyEvent';
+  fields: ThirdPartyEventFields;
+}
+
 export interface AuthorFields {
   name: string;
   slug: string;

@@ -8,6 +8,7 @@ export const prerender = false;
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHero from '@/components/PageHero.astro';
 import EventAlertSignup from '@/components/EventAlertSignup.astro';
+import { getThirdPartyEvents } from '@/lib/contentful';
 
 // ─── Eventbrite config ──────────────────────────────────────────────
 const EB_TOKEN = import.meta.env.EVENTBRITE_TOKEN || '';
@@ -23,6 +24,8 @@ interface EBEvent {
   start: { local: string; utc: string; timezone: string };
   end: { local: string; utc: string; timezone: string };
   status: string;
+  external?: boolean; // third party event added in Contentful, links out to the organiser
+  organiser?: string; // third party events only: who is running it
   is_free: boolean;
   online_event: boolean;
   logo: { url: string; original: { url: string } } | null;
@@ -87,6 +90,49 @@ if (EB_TOKEN) {
   // so filter out anything that's actually finished from the upcoming list.
   upcomingEvents = upcomingRaw.filter(e => new Date(e.end.utc) > now);
   pastEvents = pastRaw;
+}
+
+// ─── Third party events (Contentful) ────────────────────────────────
+// Events that are not on Eventbrite. Added in Contentful as a
+// "Third party event" (title, organiser, format, city, short description,
+// image, date, link). Format is "In person" or "Online"; city only
+// matters for in person events.
+// They sit alongside the Eventbrite events and link out to the organiser.
+const thirdPartyEntries = await getThirdPartyEvents();
+const nowTs = Date.now();
+for (const entry of thirdPartyEntries) {
+  const f = entry.fields as any;
+  if (!f?.title || !f?.date || !f?.link) continue;
+  const imageUrl = f.image?.fields?.file?.url ? `https:${f.image.fields.file.url}` : null;
+  const start = new Date(f.date);
+  if (isNaN(start.getTime())) continue;
+  // An event counts as upcoming until the end of its day
+  const endOfDay = new Date(start);
+  endOfDay.setUTCHours(23, 59, 59, 999);
+  const mapped: EBEvent = {
+    id: `ext-${entry.sys.id}`,
+    name: { text: f.title, html: f.title },
+    description: null,
+    summary: f.shortDescription || '',
+    url: f.link,
+    start: { local: f.date, utc: start.toISOString(), timezone: 'Europe/London' },
+    end: { local: f.date, utc: endOfDay.toISOString(), timezone: 'Europe/London' },
+    status: endOfDay.getTime() > nowTs ? 'live' : 'ended',
+    external: true,
+    organiser: f.organiser || '',
+    is_free: false,
+    online_event: f.format === 'Online',
+    logo: imageUrl ? { url: imageUrl, original: { url: imageUrl } } : null,
+    venue: f.format !== 'Online' && f.city
+      ? { name: f.city, address: { localized_address_display: f.city, city: '', region: '' } }
+      : null,
+  };
+  if (endOfDay.getTime() > nowTs) upcomingEvents.push(mapped);
+  else pastEvents.push(mapped);
+}
+if (thirdPartyEntries.length > 0) {
+  upcomingEvents.sort((a, b) => new Date(a.start.utc).getTime() - new Date(b.start.utc).getTime());
+  pastEvents.sort((a, b) => new Date(b.start.utc).getTime() - new Date(a.start.utc).getTime());
 }
 
 // ─── Cache headers ──────────────────────────────────────────────────
@@ -249,12 +295,14 @@ function getPriceDisplay(event: EBEvent): string {
                   <div class="p-5 flex flex-col flex-1">
                     {/* Meta */}
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mb-3">
+                      {!event.external && (
                       <span class="inline-flex items-center gap-1">
                         <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         {formatEventTime(event.start.local)} – {formatEventTime(event.end.local)}
                       </span>
+                      )}
                       {event.venue && (
                         <span class="inline-flex items-center gap-1">
                           <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -265,6 +313,10 @@ function getPriceDisplay(event: EBEvent): string {
                         </span>
                       )}
                     </div>
+
+                    {event.external && event.organiser && (
+                      <p class="text-[0.7rem] font-semibold uppercase tracking-wide text-primary-dark mb-1">Hosted by {event.organiser}</p>
+                    )}
 
                     {/* Title */}
                     <h3 class="text-base font-bold text-brand-navy group-hover:text-primary transition-colors leading-snug mb-2">
@@ -284,6 +336,7 @@ function getPriceDisplay(event: EBEvent): string {
                         <span class="text-sm font-semibold text-brand-navy">{price}</span>
                       )}
                       <div class="flex items-center gap-2 ml-auto">
+                        {!event.external && (
                         <a
                           href={event.url}
                           target="_blank"
@@ -292,7 +345,17 @@ function getPriceDisplay(event: EBEvent): string {
                         >
                           Details ↗
                         </a>
-                        {soldOut ? (
+                        )}
+                        {event.external ? (
+                          <a
+                            href={event.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary/90 transition-colors"
+                          >
+                            View event ↗
+                          </a>
+                        ) : soldOut ? (
                           <button disabled class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-400 cursor-not-allowed">
                             Sold Out
                           </button>
@@ -384,12 +447,14 @@ function getPriceDisplay(event: EBEvent): string {
                   {/* Content */}
                   <div class="p-5 flex flex-col flex-1">
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 mb-3">
+                      {!event.external && (
                       <span class="inline-flex items-center gap-1">
                         <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         {formatEventTime(event.start.local)} – {formatEventTime(event.end.local)}
                       </span>
+                      )}
                       {event.venue && (
                         <span class="inline-flex items-center gap-1">
                           <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -400,6 +465,9 @@ function getPriceDisplay(event: EBEvent): string {
                         </span>
                       )}
                     </div>
+                    {event.external && event.organiser && (
+                      <p class="text-[0.7rem] font-semibold uppercase tracking-wide text-slate-400 mb-1">Hosted by {event.organiser}</p>
+                    )}
                     <h3 class="text-base font-bold text-slate-500 leading-snug mb-2">{event.name.text}</h3>
                     {(event.summary || event.description?.text) && (
                       <p class="text-sm text-slate-400 leading-relaxed line-clamp-3 flex-1 mb-4">

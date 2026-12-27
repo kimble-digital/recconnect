@@ -1,0 +1,88 @@
+{
+  "_meta": {
+    "description": "RecConnect: creates the 'Third party event' content type. Run with: contentful space import --space-id ufi217awi1jo --environment-id master --content-file imports/step3-third-party-event-type.json",
+    "generated": "2026-12-27",
+    "notes": [
+      "Content type only, no entries. Same method as the Consultancy Group imports.",
+      "Entries show on /events alongside the Eventbrite events and link out to the organiser.",
+      "Event entries can be imported later with a second file (entries only), using IDs derived from date and title so a re-import updates rather than duplicates."
+    ]
+  },
+  "contentTypes": [
+    {
+      "sys": {
+        "id": "thirdPartyEvent",
+        "type": "ContentType"
+      },
+      "displayField": "title",
+      "name": "Third party event",
+      "description": "An event that is not on Eventbrite. Shows on the events page and links out to the organiser.",
+      "fields": [
+        {
+          "id": "title",
+          "name": "Title",
+          "type": "Symbol",
+          "required": true,
+          "localized": false
+        },
+        {
+          "id": "shortDescription",
+          "name": "Short description",
+          "type": "Text",
+          "required": false,
+          "localized": false,
+          "validations": [
+            {
+              "size": {
+                "max": 300
+              }
+            }
+          ]
+        },
+        {
+          "id": "image",
+          "name": "Image",
+          "type": "Link",
+          "linkType": "Asset",
+          "required": false,
+          "localized": false,
+          "validations": [
+            {
+              "linkMimetypeGroup": [
+                "image"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "date",
+          "name": "Date",
+          "type": "Date",
+          "required": true,
+          "localized": false
+        },
+        {
+          "id": "link",
+          "name": "Link to the organiser page",
+          "type": "Symbol",
+          "required": true,
+          "localized": false,
+          "validations": [
+            {
+              "regexp": {
+                "pattern": "^https?://"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "entries": [],
+  "assets": [],
+  "locales": [],
+  "webhooks": [],
+  "roles": [],
+  "editorInterfaces": [],
+  "tags": []
+}

@@ -70,6 +70,23 @@ export const getEvents = (upcoming = true) =>
 
 export const getEvent = (slug: string) => fetchEntry('event', slug);
 
+// Third party events (not on Eventbrite). Shown on /events alongside the Eventbrite ones.
+export async function getThirdPartyEvents(): Promise<Entry<EntrySkeletonType>[]> {
+  try {
+    const response = await getClient().getEntries({
+      content_type: 'thirdPartyEvent',
+      order: 'fields.date',
+      limit: 100,
+    } as any);
+    return response.items;
+  } catch (error: any) {
+    // Until the content type exists in Contentful there is nothing to show: stay quiet.
+    const typeMissing = String(error?.message || '').includes('unknownContentType');
+    if (!typeMissing) console.error('Error fetching thirdPartyEvent:', error);
+    return [];
+  }
+}
+
 export const getArticles = (query = {}) => 
   fetchEntries('article', { order: '-fields.publishDate', ...query });
 

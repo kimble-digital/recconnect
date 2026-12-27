@@ -118,13 +118,34 @@ const s = {
   benefit1Html:     richTextToHtml(f.benefit1),
   benefit2:         richTextToPlain(f.benefit2),
   benefit2Html:     richTextToHtml(f.benefit2),
-  memberOffer:      richTextToPlain(f.memberOffer),
-  memberOfferHtml:  richTextToHtml(f.memberOffer),
   targetAudience:   f.targetAudience || '',
   typicalUsers:     f.typicalUsers || '',
   integrations:     richTextToPlain(f.integrations),
   integrationsHtml: richTextToHtml(f.integrations),
+  videoUrl:         f.videoUrl || '',
 };
+
+// ─── Member discount button ──────────────────────────────────────────
+// One button, the same on every profile. Change the destination here.
+const MEMBER_DISCOUNT_HREF = '/join';
+
+// ─── Video (optional) ────────────────────────────────────────────────
+// Takes a YouTube or Vimeo link (or a direct .mp4/.webm URL) from the
+// supplier's videoUrl field. Nothing renders when the field is empty.
+function videoEmbed(url: string): { kind: 'iframe' | 'file'; src: string } | null {
+  const u = (url || '').trim();
+  if (!u) return null;
+  let m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  if (m) return { kind: 'iframe', src: `https://www.youtube-nocookie.com/embed/${m[1]}` };
+  m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return { kind: 'iframe', src: `https://player.vimeo.com/video/${m[1]}` };
+  if (/^https?:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(u)) return { kind: 'file', src: u };
+  return null;
+}
+const video = videoEmbed(s.videoUrl);
+
+// Host of the supplier's own site, used by the click tracking script
+const websiteHost = s.website.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 
 // ─── Derived values ──────────────────────────────────────────────────
 const initials = s.name
@@ -145,10 +166,6 @@ const accentColorBorder = `hsl(${hue}, 55%, 88%)`;
 const hasLogo = !!(s.logoUrl && s.logoUrl.startsWith('http'));
 const aspect = s.logoW && s.logoH ? s.logoW / s.logoH : 1;
 const isPhoto = hasLogo && aspect < 1.25; // square/portrait images are headshots, not logos
-
-const showOffer = s.memberOffer
-  && !s.memberOffer.toLowerCase().includes('join recconnect')
-  && !s.memberOffer.toLowerCase().includes('join the club');
 
 // ─── Related suppliers ───────────────────────────────────────────────
 const allEntries = await getSuppliers({ include: 2 });
@@ -331,6 +348,9 @@ const jsonLd = {
                   {s.contactPhone}
                 </a>
               )}
+              <a href={MEMBER_DISCOUNT_HREF} class="btn bg-coral text-white hover:bg-coral-dark" data-track="member_discount">
+                Get Member Discount
+              </a>
             </div>
 
             </div>{/* /text column */}
@@ -368,6 +388,27 @@ const jsonLd = {
             <div>
               <h2 class="font-display uppercase leading-[0.95] text-2xl text-brand-navy mb-4">About {s.name}</h2>
               <div class="rich-text" set:html={s.descriptionHtml} />
+            </div>
+          )}
+
+          {/* Video — only when the supplier has a videoUrl */}
+          {video && (
+            <div>
+              <h2 class="font-display uppercase leading-[0.95] text-2xl text-brand-navy mb-4">Video</h2>
+              <div class="relative aspect-video rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                {video.kind === 'iframe' ? (
+                  <iframe
+                    src={video.src}
+                    title={`${s.name} video`}
+                    class="absolute inset-0 w-full h-full"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen
+                  ></iframe>
+                ) : (
+                  <video src={video.src} controls preload="metadata" class="absolute inset-0 w-full h-full"></video>
+                )}
+              </div>
             </div>
           )}
 
@@ -417,26 +458,6 @@ const jsonLd = {
             </div>
           )}
 
-          {/* Member Offer */}
-          {showOffer && (
-            <div>
-              <h2 class="font-display uppercase leading-[0.95] text-2xl text-brand-navy mb-4">RecConnect Member Offer</h2>
-              <div class="p-5 rounded-xl bg-amber-50 border border-amber-200/60">
-                <div class="flex items-start gap-3">
-                  <span class="text-2xl flex-shrink-0">🎁</span>
-                  <div>
-                    <div class="rich-text rich-text--amber" set:html={s.memberOfferHtml} />
-                    <a href="/join" class="inline-flex items-center gap-1 text-sm text-primary font-medium mt-2 hover:underline">
-                      Join RecConnect to access this offer
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Sidebar */}
@@ -613,6 +634,31 @@ const jsonLd = {
       <a href="/suppliers" class="btn-primary">Browse All Suppliers</a>
     </div>
   </section>
+
+  <!-- ═══ CLICK TRACKING ═══ -->
+  <!-- GA4 event "supplier_click" for website, email, phone and member discount clicks on this profile. -->
+  <script is:inline define:vars={{ supplierName: s.name, supplierSlug: s.slug, websiteHost }}>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ window.dataLayer.push(arguments); }
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a') : null;
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      var type = a.getAttribute('data-track');
+      if (!type) {
+        if (href.indexOf('mailto:') === 0) type = 'email';
+        else if (href.indexOf('tel:') === 0) type = 'phone';
+        else if (websiteHost && href.indexOf(websiteHost) !== -1) type = 'visit_website';
+      }
+      if (!type) return;
+      gtag('event', 'supplier_click', {
+        supplier_name: supplierName,
+        supplier_slug: supplierSlug,
+        click_type: type,
+        link_url: href,
+      });
+    });
+  </script>
 
 </BaseLayout>
 

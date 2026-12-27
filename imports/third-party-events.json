@@ -1,0 +1,86 @@
+{
+  "_meta": {
+    "description": "RecConnect third party events. Run with: contentful space import --space-id ufi217awi1jo --environment-id master --content-file imports/third-party-events.json",
+    "generated": "2026-12-27",
+    "notes": [
+      "Run migrations/2026-12-third-party-event-fields.cjs first: these entries use the organiser, format and city fields.",
+      "Entry and asset IDs are derived from date and title, so re-running this file updates the same entries.",
+      "Add more events by copying an entry block. Images are pulled in from the URL in the asset's url field."
+    ]
+  },
+  "contentTypes": [],
+  "assets": [
+    {
+      "sys": {
+        "id": "tpe-img-2027-01-28-from-the-source-x-ldn",
+        "type": "Asset",
+        "publishedVersion": 1
+      },
+      "fields": {
+        "title": {
+          "en-US": "From The Source X LDN"
+        },
+        "file": {
+          "en-US": {
+            "fileName": "from-the-source-x-ldn.jpg",
+            "contentType": "image/jpeg",
+            "url": "https://cdn.sourceflow.co.uk/jwr32clrxh76yy083u3gbe3mr0y3"
+          }
+        }
+      }
+    }
+  ],
+  "entries": [
+    {
+      "sys": {
+        "id": "tpe-2027-01-28-from-the-source-x-ldn",
+        "type": "Entry",
+        "publishedVersion": 1,
+        "contentType": {
+          "sys": {
+            "type": "Link",
+            "linkType": "ContentType",
+            "id": "thirdPartyEvent"
+          }
+        }
+      },
+      "fields": {
+        "title": {
+          "en-US": "From The Source X LDN"
+        },
+        "organiser": {
+          "en-US": "SourceFlow"
+        },
+        "format": {
+          "en-US": "In person"
+        },
+        "city": {
+          "en-US": "London"
+        },
+        "shortDescription": {
+          "en-US": "SourceFlow's recruitment marketing event series comes to London, with speaker sessions and networking for recruitment marketers and agency leaders."
+        },
+        "image": {
+          "en-US": {
+            "sys": {
+              "type": "Link",
+              "linkType": "Asset",
+              "id": "tpe-img-2027-01-28-from-the-source-x-ldn"
+            }
+          }
+        },
+        "date": {
+          "en-US": "2027-01-28"
+        },
+        "link": {
+          "en-US": "https://www.eventbrite.com/e/2003915572421"
+        }
+      }
+    }
+  ],
+  "locales": [],
+  "webhooks": [],
+  "roles": [],
+  "editorInterfaces": [],
+  "tags": []
+}
